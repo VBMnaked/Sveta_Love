@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Новогодняя открытка для Светы</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1b2735 0%, #090a0f 100%);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      padding: 16px;
+    }
+
+    /* Снежинки */
+    #snow-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Салют (для 3 экрана) */
+    #fireworks-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    #fireworks-canvas.active {
+      opacity: 1;
+    }
+
+    /* Основной контейнер */
+    .app {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* Стеклянная карточка */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 32px;
+      border: 1px solid rgba(255, 215, 0, 0.25);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 215, 0, 0.08) inset;
+      padding: 32px 24px;
+      text-align: center;
+      transition: transform 0.4s ease, opacity 0.4s ease;
+    }
+
+    /* Экраны */
+    .screen {
+      display: none;
+      animation: fadeSlideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      0% {
+        opacity: 0;
+        transform: translateY(22px) scale(0.97);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Заголовки */
+    h1 {
+      color: #ffd700;
+      font-size: clamp(1.6rem, 5vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+      text-shadow: 0 2px 16px rgba(255, 215, 0, 0.35);
+    }
+
+    h2 {
+      color: #ffd700;
+      font-size: clamp(1.3rem, 4.5vw, 1.7rem);
+      font-weight: 600;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 12px rgba(255, 215, 0, 0.3);
+    }
+
+    .subtitle {
+      color: #e0e6f0;
+      font-size: clamp(0.9rem, 3.2vw, 1rem);
+      line-height: 1.5;
+      margin-bottom: 22px;
+      opacity: 0.92;
+    }
+
+    .main-text {
+      color: #e8edf5;
+      font-size: clamp(0.95rem, 3.5vw, 1.08rem);
+      line-height: 1.65;
+      margin-bottom: 26px;
+    }
+
+    /* Кнопки */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #ff4b6e 0%, #ff6b8a 100%);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 15px 38px;
+      font-size: clamp(1rem, 3.5vw, 1.12rem);
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.22s ease, box-shadow 0.25s ease, background 0.3s ease, opacity 0.3s ease;
+      box-shadow: 0 8px 26px rgba(255, 75, 110, 0.45);
+      position: relative;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 12px 32px rgba(255, 75, 110, 0.6);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.gold {
+      background: linear-gradient(135deg, #ffd700 0%, #ffb800 100%);
+      color: #1b2735;
+      box-shadow: 0 8px 26px rgba(255, 215, 0, 0.45);
+      font-weight: 700;
+    }
+
+    .btn.gold:hover {
+      box-shadow: 0 12px 32px rgba(255, 215, 0, 0.6);
+    }
+
+    .btn.gold:active {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+      transform: none !important;
+    }
+
+    /* Подсказка над кнопкой */
+    .hint {
+      color: #ffd700;
+      font-size: clamp(0.85rem, 3vw, 0.98rem);
+      font-weight: 500;
+      min-height: 1.5em;
+      margin-bottom: 8px;
+      transition: opacity 0.3s ease;
+      letter-spacing: 0.2px;
+    }
+
+    /* Кнопка "убегает" */
+    .btn.dodge {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+
+    /* Шарики */
+    .ornaments {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin: 18px 0 22px;
+      flex-wrap: wrap;
+    }
+
+    .ornament {
+      width: clamp(74px, 22vw, 92px);
+      height: clamp(74px, 22vw, 92px);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.8rem, 6vw, 2.3rem);
+      cursor: pointer;
+      transition: transform 0.25s ease, opacity 0.35s ease, box-shadow 0.3s ease, filter 0.3s ease;
+      position: relative;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      touch-action: manipulation;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(255, 255, 255, 0.08) inset;
+      font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', 'Android Emoji', sans-serif;
+    }
+
+    .ornament::after {
+      content: '';
+      position: absolute;
+      top: 12%;
+      left: 18%;
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 70%);
+      pointer-events: none;
+    }
+
+    .ornament.red {
+      background: radial-gradient(circle at 35% 30%, #ff6b8a, #c41e3a 70%, #8b0000);
+      box-shadow: 0 8px 26px rgba(255, 60, 90, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.08) inset;
+    }
+
+    .ornament.blue {
+      background: radial-gradient(circle at 35% 30%, #6bb5ff, #1e5fc4 70%, #0a2a6e);
+      box-shadow: 0 8px 26px rgba(60, 130, 255, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.08) inset;
+    }
+
+    .ornament.green {
+      background: radial-gradient(circle at 35% 30%, #6bff8a, #1e8a3a 70%, #0a4a1a);
+      box-shadow: 0 8px 26px rgba(60, 255, 100, 0.4), 0 0 0 3px rgba(255, 255, 255, 0.08) inset;
+    }
+
+    .ornament:hover {
+      transform: scale(1.08) translateY(-3px);
+    }
+
+    .ornament:active {
+      transform: scale(0.95);
+    }
+
+    .ornament.opened {
+      opacity: 0.35;
+      filter: grayscale(0.3);
+      transform: scale(0.92);
+      pointer-events: none;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Блок с текстом */
+    .fact-box {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 20px;
+      padding: 18px 16px;
+      min-height: 90px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255, 215, 0, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.3s ease;
+    }
+
+    .fact-text {
+      color: #e8edf5;
+      font-size: clamp(0.9rem, 3.3vw, 1.02rem);
+      line-height: 1.6;
+      text-align: left;
+      width: 100%;
+      animation: factFade 0.45s ease;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif, 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji';
+    }
+
+    @keyframes factFade {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .fact-placeholder {
+      color: rgba(255, 255, 255, 0.35);
+      font-size: 0.92rem;
+      font-style: italic;
+    }
+
+    /* Кнопка "Главное письмо" */
+    #btn-letter {
+      opacity: 0;
+      transform: scale(0.85);
+      pointer-events: none;
+      transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+
+    #btn-letter.visible {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    /* Экран 3 — текст признания */
+    .love-card {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 22px;
+      padding: 24px 20px;
+      margin: 18px 0 22px;
+      border: 1px solid rgba(255, 215, 0, 0.2);
+      text-align: left;
+      position: relative;
+    }
+
+    .love-text {
+      color: #f0f4fa;
+      font-size: clamp(0.98rem, 3.5vw, 1.1rem);
+      line-height: 1.7;
+      margin-bottom: 18px;
+    }
+
+    .signature {
+      text-align: right;
+      color: #ffd700;
+      font-size: clamp(0.95rem, 3.2vw, 1.05rem);
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      margin-top: 6px;
+    }
+
+    /* Анимация сердечек при нажатии */
+    .heart-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      font-size: 28px;
+      line-height: 1;
+      animation: floatUp 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: transform, opacity;
+      text-shadow: 0 0 12px rgba(255, 75, 110, 0.6);
+      font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', 'Android Emoji', sans-serif;
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1) rotate(0deg);
+      }
+      60% {
+        opacity: 0.9;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-42vh) scale(1.5) rotate(var(--rot, 15deg));
+      }
+    }
+
+    /* Адаптивность */
+    @media (max-width: 480px) {
+      .glass-card {
+        padding: 26px 18px;
+        border-radius: 26px;
+      }
+
+      .ornaments {
+        gap: 14px;
+      }
+
+      .btn {
+        padding: 14px 30px;
+        width: 100%;
+      }
+
+      .btn.gold {
+        width: auto;
+        min-width: 220px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .glass-card {
+        padding: 22px 14px;
+      }
+
+      .ornaments {
+        gap: 10px;
+      }
+    }
+
+    /* Убираем выделение при кликах */
+    .screen * {
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Фон: снежинки -->
+  <canvas id="snow-canvas"></canvas>
+  <!-- Фон: салют (только на 3 экране) -->
+  <canvas id="fireworks-canvas"></canvas>
+
+  <div class="app">
+    <div class="glass-card">
+
+      <!-- ЭКРАН 1 -->
+      <div class="screen active" id="screen-1">
+        <h1>Привет, Света! 🎄</h1>
+        <p class="main-text">
+          До Нового года осталось совсем чуть-чуть, и я подготовил для тебя кое-что секретное.
+          Обещаю, без вирусов и смс.
+        </p>
+        <div class="hint" id="hint-1"></div>
+        <button class="btn dodge" id="btn-secret">Открыть секрет</button>
+      </div>
+
+      <!-- ЭКРАН 2 -->
+      <div class="screen" id="screen-2">
+        <h2>Немного фактов о нас ✨</h2>
+        <p class="subtitle">Нажми на каждый новогодний шарик, чтобы разблокировать главное послание:</p>
+
+        <div class="ornaments">
+          <div class="ornament red" data-fact="1" data-emoji="🎁">🎁</div>
+          <div class="ornament blue" data-fact="2" data-emoji="💞">💞</div>
+          <div class="ornament green" data-fact="3" data-emoji="😂">😂</div>
+        </div>
+
+        <div class="fact-box" id="fact-box">
+          <span class="fact-placeholder">Здесь появится факт... ✨</span>
+        </div>
+
+        <button class="btn gold" id="btn-letter">Открыть главное письмо 💌</button>
+      </div>
+
+      <!-- ЭКРАН 3 -->
+      <div class="screen" id="screen-3">
+        <h2>Для тебя, Света ❤️</h2>
+        <div class="love-card">
+          <p class="love-text">
+            С Новым годом. Я долго думал, какое желание загадать под бой курантов,
+            а потом понял, что главное уже рядом. Мне с тобой спокойно, интересно
+            и по-настоящему хорошо — я тебя люблю.
+          </p>
+          <div class="signature">С наступающим! ✨</div>
+        </div>
+        <button class="btn" id="btn-hug">Обнять при встрече 💞</button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      /* ============================================
+         1. СНЕЖИНКИ (Canvas)
+      ============================================ */
+      const snowCanvas = document.getElementById('snow-canvas');
+      const snowCtx = snowCanvas.getContext('2d');
+      let snowflakes = [];
+      let snowWidth, snowHeight;
+
+      function resizeSnow() {
+        snowWidth = snowCanvas.width = window.innerWidth;
+        snowHeight = snowCanvas.height = window.innerHeight;
+      }
+      resizeSnow();
+      window.addEventListener('resize', resizeSnow);
+
+      class Snowflake {
+        constructor() {
+          this.reset(true);
+        }
+        reset(initial) {
+          this.x = Math.random() * snowWidth;
+          this.y = initial ? Math.random() * snowHeight : -10;
+          this.radius = Math.random() * 2.8 + 1.2;
+          this.speedY = Math.random() * 1.1 + 0.5;
+          this.speedX = Math.random() * 0.6 - 0.3;
+          this.opacity = Math.random() * 0.55 + 0.35;
+          this.wobble = Math.random() * Math.PI * 2;
+          this.wobbleSpeed = Math.random() * 0.02 + 0.008;
+        }
+        update() {
+          this.y += this.speedY;
+          this.wobble += this.wobbleSpeed;
+          this.x += Math.sin(this.wobble) * 0.35 + this.speedX;
+          if (this.y > snowHeight + 10) {
+            this.reset(false);
+          }
+          if (this.x < -10) this.x = snowWidth + 10;
+          if (this.x > snowWidth + 10) this.x = -10;
+        }
+        draw() {
+          snowCtx.beginPath();
+          snowCtx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          snowCtx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+          snowCtx.fill();
+        }
+      }
+
+      const SNOW_COUNT = Math.min(120, Math.floor(window.innerWidth / 8));
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        snowflakes.push(new Snowflake());
+      }
+
+      function animateSnow() {
+        snowCtx.clearRect(0, 0, snowWidth, snowHeight);
+        for (const flake of snowflakes) {
+          flake.update();
+          flake.draw();
+        }
+        requestAnimationFrame(animateSnow);
+      }
+      animateSnow();
+
+      /* ============================================
+         2. САЛЮТ (Canvas) — только на 3 экране
+      ============================================ */
+      const fwCanvas = document.getElementById('fireworks-canvas');
+      const fwCtx = fwCanvas.getContext('2d');
+      let fwWidth, fwHeight;
+      let fireworks = [];
+      let fwActive = false;
+      let fwAnimationId = null;
+
+      function resizeFireworks() {
+        fwWidth = fwCanvas.width = window.innerWidth;
+        fwHeight = fwCanvas.height = window.innerHeight;
+      }
+      resizeFireworks();
+      window.addEventListener('resize', resizeFireworks);
+
+      class FireworkParticle {
+        constructor(x, y, color) {
+          this.x = x;
+          this.y = y;
+          this.color = color;
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 4.5 + 1.5;
+          this.vx = Math.cos(angle) * speed;
+          this.vy = Math.sin(angle) * speed;
+          this.life = 1;
+          this.decay = Math.random() * 0.012 + 0.008;
+          this.radius = Math.random() * 2.2 + 1.2;
+          this.gravity = 0.035;
+        }
+        update() {
+          this.vx *= 0.985;
+          this.vy *= 0.985;
+          this.vy += this.gravity;
+          this.x += this.vx;
+          this.y += this.vy;
+          this.life -= this.decay;
+        }
+        draw(ctx) {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.radius * this.life, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.globalAlpha = Math.max(0, this.life);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      const FW_COLORS = [
+        '#ff4b6e', '#ffd700', '#6bb5ff', '#6bff8a',
+        '#ff8a6b', '#d96bff', '#ff6bd9', '#fff7a0'
+      ];
+
+      function spawnFirework() {
+        const x = Math.random() * fwWidth * 0.8 + fwWidth * 0.1;
+        const y = Math.random() * fwHeight * 0.5 + fwHeight * 0.1;
+        const color = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+        const count = Math.floor(Math.random() * 30) + 30;
+        for (let i = 0; i < count; i++) {
+          fireworks.push(new FireworkParticle(x, y, color));
+        }
+      }
+
+      function animateFireworks() {
+        if (!fwActive) return;
+        fwCtx.clearRect(0, 0, fwWidth, fwHeight);
+
+        // Спавним новые салюты
+        if (Math.random() < 0.04) {
+          spawnFirework();
+        }
+        // Иногда двойной залп
+        if (Math.random() < 0.015) {
+          spawnFirework();
+          setTimeout(spawnFirework, 120);
+        }
+
+        for (let i = fireworks.length - 1; i >= 0; i--) {
+          const p = fireworks[i];
+          p.update();
+          p.draw(fwCtx);
+          if (p.life <= 0) {
+            fireworks.splice(i, 1);
+          }
+        }
+        fwAnimationId = requestAnimationFrame(animateFireworks);
+      }
+
+      function startFireworks() {
+        if (fwActive) return;
+        fwActive = true;
+        fwCanvas.classList.add('active');
+        resizeFireworks();
+        // Первый залп сразу
+        spawnFirework();
+        setTimeout(spawnFirework, 300);
+        setTimeout(spawnFirework, 600);
+        animateFireworks();
+      }
+
+      /* ============================================
+         3. ЛОГИКА ЭКРАНОВ
+      ============================================ */
+      const screen1 = document.getElementById('screen-1');
+      const screen2 = document.getElementById('screen-2');
+      const screen3 = document.getElementById('screen-3');
+
+      function showScreen(from, to) {
+        from.classList.remove('active');
+        to.classList.add('active');
+      }
+
+      /* ============================================
+         4. ЭКРАН 1 — Кнопка "убегает"
+      ============================================ */
+      const btnSecret = document.getElementById('btn-secret');
+      const hint1 = document.getElementById('hint-1');
+      let dodgeCount = 0; // сколько раз уже "убегала"
+      const hints = [
+        'Ой, промахнулась! Попробуй ещё раз 😜',
+        'Ладно-ладно, почти поймала!',
+        'Всё, сдаюсь, нажимай 😄'
+      ];
+
+      function dodgeButton(e) {
+        // На 3-й раз (dodgeCount === 2) — не убегаем, даём нажать
+        if (dodgeCount >= 2) return;
+
+        // Предотвращаем клик/переход
+        if (e) e.preventDefault();
+
+        dodgeCount++;
+
+        // Показываем подсказку
+        hint1.textContent = hints[Math.min(dodgeCount - 1, hints.length - 1)];
+
+        // Смещаем кнопку случайно в сторону
+        const offsetX = (Math.random() > 0.5 ? 1 : -1) * (Math.random() * 40 + 18);
+        const offsetY = (Math.random() > 0.5 ? 1 : -1) * (Math.random() * 22 + 8);
+        const rotate = (Math.random() > 0.5 ? 1 : -1) * (Math.random() * 12 + 4);
+
+        btnSecret.style.transform = `translate(${offsetX}px, ${offsetY}px) rotate(${rotate}deg) scale(0.95)`;
+
+        // Через 250 мс возвращаем в исходное положение (но не в 0, а чуть в сторону)
+        setTimeout(() => {
+          if (dodgeCount < 2) {
+            // Оставляем слегка смещённой
+            const ox = (Math.random() > 0.5 ? 1 : -1) * (Math.random() * 20 + 6);
+            const oy = (Math.random() > 0.5 ? 1 : -1) * (Math.random() * 10 + 3);
+            btnSecret.style.transform = `translate(${ox}px, ${oy}px) rotate(${(Math.random() > 0.5 ? 1 : -1) * 4}deg)`;
+          } else {
+            // На 3-й раз возвращаем точно на место
+            btnSecret.style.transform = 'translate(0, 0) rotate(0) scale(1)';
+          }
+        }, 260);
+      }
+
+      // Наведение (для ПК)
+      btnSecret.addEventListener('mouseenter', function(e) {
+        if (dodgeCount < 2) {
+          dodgeButton(e);
+        }
+      });
+
+      // Клик / тап (для телефонов и ПК)
+      btnSecret.addEventListener('click', function(e) {
+        if (dodgeCount < 2) {
+          e.preventDefault();
+          e.stopPropagation();
+          dodgeButton(e);
+        } else {
+          // 3-й раз — переходим на экран 2
+          showScreen(screen1, screen2);
+        }
+      });
+
+      // Для тач-устройств: обрабатываем touchstart чтобы сработало до click
+      btnSecret.addEventListener('touchstart', function(e) {
+        if (dodgeCount < 2) {
+          e.preventDefault();
+          dodgeButton(e);
+        }
+      }, { passive: false });
+
+      /* ============================================
+         5. ЭКРАН 2 — Шарики
+      ============================================ */
+      const ornaments = document.querySelectorAll('.ornament');
+      const factBox = document.getElementById('fact-box');
+      const btnLetter = document.getElementById('btn-letter');
+      const facts = {
+        1: 'Месяц назад я наконец-то решился написать тебе. Спойлер: до этого я целый месяц ходил вокруг да около, потому что ты мне ужасно нравилась 🤫',
+        2: 'Обожаю нашу тактильность — с тобой хочется обниматься бесконечно, и в эти моменты весь мир будто ставится на паузу 💞',
+        3: 'С тобой можно смеяться над любой ерундой, и даже самый обычный день превращается в лучший 😊'
+      };
+      const openedFacts = new Set();
+
+      ornaments.forEach(ornament => {
+        ornament.addEventListener('click', function() {
+          const factId = this.dataset.fact;
+          if (openedFacts.has(factId)) return;
+
+          openedFacts.add(factId);
+          this.classList.add('opened');
+
+          // Показываем текст факта
+          factBox.innerHTML = `<div class="fact-text">${facts[factId]}</div>`;
+
+          // Если открыты все 3 — показываем кнопку
+          if (openedFacts.size === 3) {
+            btnLetter.classList.add('visible');
+          }
+        });
+      });
+
+      btnLetter.addEventListener('click', function() {
+        showScreen(screen2, screen3);
+        startFireworks();
+      });
+
+      /* ============================================
+         6. ЭКРАН 3 — Сердечки при нажатии
+      ============================================ */
+      const btnHug = document.getElementById('btn-hug');
+      const EMOJIS = ['❤️', '💞', '✨', '💖'];
+      let lastHugTime = 0;
+
+      btnHug.addEventListener('click', function(e) {
+        // Защита от слишком частых нажатий
+        const now = Date.now();
+        if (now - lastHugTime < 400) return;
+        lastHugTime = now;
+
+        const count = 15;
+        const rect = btnHug.getBoundingClientRect();
+
+        for (let i = 0; i < count; i++) {
+          setTimeout(() => {
+            const particle = document.createElement('div');
+            particle.className = 'heart-particle';
+            particle.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+
+            // Позиция: вокруг кнопки, снизу экрана
+            const startX = rect.left + rect.width * 0.15 + Math.random() * rect.width * 0.7;
+            const startY = rect.top - 10 + Math.random() * 30;
+
+            particle.style.left = startX + 'px';
+            particle.style.top = startY + 'px';
+            particle.style.fontSize = (Math.random() * 16 + 22) + 'px';
+            particle.style.setProperty('--rot', (Math.random() * 60 - 30) + 'deg');
+
+            document.body.appendChild(particle);
+
+            // Удаляем после анимации
+            setTimeout(() => {
+              particle.remove();
+            }, 1700);
+          }, i * 55);
+        }
+      });
+
+      /* ============================================
+         7. Плавное появление при загрузке
+      ============================================ */
+      window.addEventListener('load', () => {
+        document.querySelector('.glass-card').style.opacity = '1';
+      });
+
+    })();
+  </script>
+</body>
+</html>
